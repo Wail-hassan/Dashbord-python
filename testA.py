@@ -9,7 +9,9 @@ import plotly.express as px
 from dash import Dash, html, dcc, dependencies
 
 # Load dataset
-data_file = 'combined_gapminder_emissions.csv'
+data_origin = 'Carbon_(CO2)_Emissions_by_Country.csv'
+data_file = 'data_CO2_GAP.csv'
+df_origin = pd.read_csv(data_origin)
 df = pd.read_csv(data_file)
 
 # Preprocessing: Handle missing values
@@ -22,6 +24,10 @@ pca = PCA(n_components=2)
 pca_result = pca.fit_transform(X)
 df['PCA1'] = pca_result[:, 0]
 df['PCA2'] = pca_result[:, 1]
+
+# data original date by years
+df_origin['Date'] = pd.to_datetime(df_origin['Date']).dt.year
+df_total_kCo2_Years = df_origin.groupby(['Date'])['Kilotons of Co2'].sum().reset_index()
 
 # KMeans Clustering
 kmeans = KMeans(n_clusters=3, random_state=42)
@@ -49,6 +55,17 @@ app.layout = html.Div([
             df, x='gdp_cap', y='Kilotons of Co2', size='population',
             color='Cluster', hover_name='country',
             log_x=True, title="PIB par habitant vs Émissions de CO2"
+        )
+    ),
+
+    # Graphique des émissions de CO2 par pays et par année
+    dcc.Graph(
+        id='emissions-over-time',
+        figure=px.line(
+            df_total_kCo2_Years.sort_values(by='Date'), 
+            x='Date', 
+            y='Kilotons of Co2',
+            title="Émissions de CO2 par pays au fil du temps"
         )
     )
 ])

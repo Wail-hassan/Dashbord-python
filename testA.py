@@ -1,4 +1,4 @@
-import os
+from geopy.geocoders import Nominatim
 from threading import Timer
 import webbrowser
 import pandas as pd
@@ -13,41 +13,22 @@ from dash import Dash, html, dcc, dependencies
 data_file = 'combined_gapminder_emissions.csv'
 df = pd.read_csv(data_file)
 
+# Function to get coordinates using geopy
+geolocator = Nominatim(user_agent="geoapiExercises")
+
+def get_coordinates(country):
+    try:
+        location = geolocator.geocode(country)
+        if location:
+            return location.latitude, location.longitude
+    except Exception as e:
+        print(f"Error fetching coordinates for {country}: {e}")
+    return None, None
+
 # Add latitude and longitude based on country
-country_coordinates = {
-    'Afghanistan': (33.93911, 67.709953),
-    'Albania': (41.153332, 20.168331),
-    'Algeria': (28.033886, 1.659626),
-    'Angola': (-11.202692, 17.873887),
-    'Argentina': (-38.416097, -63.616672),
-    'Australia': (-25.274398, 133.775136),
-    'Austria': (47.516231, 14.550072),
-    'Bangladesh': (23.684994, 90.356331),
-    'Belgium': (50.503887, 4.469936),
-    'Brazil': (-14.235004, -51.92528),
-    'Canada': (56.130366, -106.346771),
-    'China': (35.86166, 104.195397),
-    'France': (46.603354, 1.888334),
-    'Germany': (51.165691, 10.451526),
-    'India': (20.593684, 78.96288),
-    'Indonesia': (-0.789275, 113.921327),
-    'Italy': (41.87194, 12.56738),
-    'Japan': (36.204824, 138.252924),
-    'Mexico': (23.634501, -102.552784),
-    'Nigeria': (9.081999, 8.675277),
-    'Pakistan': (30.375321, 69.345116),
-    'Russia': (61.52401, 105.318756),
-    'South Africa': (-30.559482, 22.937506),
-    'United Kingdom': (55.378051, -3.435973),
-    'United States': (37.09024, -95.712891),
-    # Add more countries as needed
-}
-
-def add_coordinates(row):
-    coords = country_coordinates.get(row['country'], (None, None))
-    return pd.Series({'latitude': coords[0], 'longitude': coords[1]})
-
-df[['latitude', 'longitude']] = df.apply(add_coordinates, axis=1)
+df[['latitude', 'longitude']] = df['country'].apply(
+    lambda x: pd.Series(get_coordinates(x))
+)
 
 # Preprocessing: Handle missing values
 df.fillna(df.mean(numeric_only=True), inplace=True)
